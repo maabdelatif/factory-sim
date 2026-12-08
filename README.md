@@ -8,8 +8,8 @@ tallied by a sink.
 
 The simulation models four kinds of actors:
 
-- **Source** — produces a random stream of parts (or `None` for an empty slot) to
-  feed onto the belt.
+- **Source** — an iterator that produces a random stream of parts (or `None` for an
+  empty slot) to feed onto the belt.
 - **Conveyor** — a belt of fixed length (`stations`). Each tick, a new item enters
   at the front, every station gets a chance to act on the slot in front of it, and
   the item at the far end falls off into the sink.
@@ -29,47 +29,46 @@ at most one worker can claim or fill it.
 
 ## Requirements
 
-- Python 3, **older than 3.10** (the code imports `Generator` from `collections`,
-  which was removed in Python 3.10 — see [Known issues](#known-issues)).
-
-No third-party dependencies are required.
+- Python 3.10 or newer. No third-party dependencies.
 
 ## Usage
 
 Run the built-in demo, which builds a 3-station conveyor for a two-part product
-(`'A'`, `'B'`) and runs it for 100 ticks, printing a report of everything that fell
+(`'A'`, `'B'`), runs it for 100 ticks and prints a count of everything that fell
 off the belt:
 
 ```bash
-python3 production_line.py
+python3 -m production_line
 ```
 
-You can also build your own simulation:
+Or install it (`pip install .`) and run `production-line`.
+
+You can also build your own simulation. `Conveyor.run()` returns the sink's counts,
+and passing a `seed` to `Source` makes a run reproducible:
 
 ```python
 from production_line import Conveyor, Source, Sink
 
 product = ['A', 'B']
 conveyor = Conveyor(
-    source=Source(product + [None]),
+    source=Source(product + [None], seed=42),
     sink=Sink(),
     product=product,
     stations=3,
     workers_per_station=2,
     workers_turnaround_time=4,
 )
-conveyor.run(steps=100)
+counts = conveyor.run(steps=100)   # e.g. {None: ..., 'P': ..., 'A': ..., 'B': ...}
 ```
+
+Each call to `run()` starts a fresh simulation: an empty belt, idle workers and an
+empty sink. Any iterator can be used as the source, e.g. a generator function that
+yields a fixed sequence of parts.
 
 ## Running tests
 
 ```bash
-python3 -m unittest discover -s Tests
+python3 -m unittest discover -s tests -t .
 ```
 
-## Known issues
-
-- `production_line.py` imports `Generator` from `collections`. That alias was
-  deprecated in Python 3.3 and removed in Python 3.10, so both the module and its
-  tests currently fail to import on Python 3.10+. To run this project on a modern
-  interpreter, change the import to `from collections.abc import Generator`.
+CI runs the suite on Python 3.10–3.14 for every push to `main` and every pull request.
