@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "production-line"
+version = "0.1.0"
+description = "A small simulation of a factory production line."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.scripts]
+production-line = "production_line.simulation:main"
+
+[tool.setuptools]
+packages = ["production_line"]

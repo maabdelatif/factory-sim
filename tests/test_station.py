@@ -32,3 +32,14 @@ class Test(unittest.TestCase):
             result.append(station.action(items[i]))
         expected_result = [None, None]
         self.assertSequenceEqual(result, expected_result)
+
+    def test_unused_part_passes_through(self):
+        station = Station(Worker(['A', 'B'], 1), 2)
+        self.assertEqual(station.action('C'), 'C')
+
+    def test_workers_are_independent_copies(self):
+        prototype = Worker(['A', 'B'], 1)
+        station = Station(prototype, 2)
+        station.action('A')
+        self.assertEqual([w.cache for w in station.workers], [['A'], []])
+        self.assertEqual(prototype.cache, [])
