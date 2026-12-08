@@ -31,3 +31,31 @@ class Test(unittest.TestCase):
 
         self.assertSequenceEqual(result, expected_result)
 
+    def test_idle_worker_never_emits_product(self):
+        # Regression: with zero turnaround an idle worker used to place 'P'
+        # on any empty slot without having collected a single part.
+        worker = Worker(['A', 'B'], 0)
+        conveyor_item = ConveyorItem(part=None)
+        worker.work(conveyor_item)
+        self.assertFalse(conveyor_item.used)
+        self.assertIsNone(conveyor_item.result)
+
+    def test_zero_turnaround_completes_on_next_empty_slot(self):
+        worker = Worker(['A', 'B'], 0)
+        results = []
+        for item in ['A', 'B', None, None]:
+            conveyor_item = ConveyorItem(part=item)
+            worker.work(conveyor_item)
+            results.append(conveyor_item.result)
+        self.assertSequenceEqual(results, [None, None, 'P', None])
+
+    def test_ignores_parts_not_in_product(self):
+        worker = Worker(['A', 'B'], 1)
+        conveyor_item = ConveyorItem(part='C')
+        worker.work(conveyor_item)
+        self.assertFalse(conveyor_item.used)
+        self.assertEqual(worker.cache, [])
+
+    def test_rejects_negative_turnaround(self):
+        with self.assertRaises(ValueError):
+            Worker(['A', 'B'], -1)
